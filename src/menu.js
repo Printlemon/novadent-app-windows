@@ -74,7 +74,7 @@ function build(actions) {
                 { type: "separator" },
                 { label: "Log out", click: () => actions.logout() },
                 { type: "separator" },
-                { label: "Quit NovaDent Admin", accelerator: "CmdOrCtrl+Q", click: () => actions.quit() }
+                { label: "Quit NOVADENT Admin", accelerator: "CmdOrCtrl+Q", click: () => actions.quit() }
             ]
         },
         {
@@ -162,7 +162,7 @@ function build(actions) {
                 },
                 { label: "Open website in browser", click: () => shell.openExternal(actions.homeUrl()) },
                 { type: "separator" },
-                { label: "About NovaDent Admin", click: (m, win) => actions.about(win) }
+                { label: "About NOVADENT Admin", click: (m, win) => actions.about(win) }
             ]
         }
     ];

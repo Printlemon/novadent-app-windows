@@ -1,4 +1,4 @@
-# NovaDent Admin (Windows app)
+# NOVADENT Admin (Windows app)
 
 Windows desktop app for the NOVADENT Clinic admin dashboard
 (<https://novadentclinic-lb.com/admin-calendar.php>).
@@ -11,7 +11,7 @@ dashboard, the app adds desktop features and updates itself.
 
 | | |
 |---|---|
-| **Installer** | `NovaDent-Admin-Setup-x.y.z.exe`, with desktop and Start menu shortcuts. Installs for the current Windows user, so no administrator password is needed. |
+| **Installer** | `NOVADENT-Admin-Setup-x.y.z.exe`, with desktop and Start menu shortcuts. Installs for the current Windows user, so no administrator password is needed. |
 | **Automatic updates** | Checks 15 seconds after start and then every 4 hours. Downloads in the background, shows progress on the taskbar icon, then asks *Restart now / Later*. *Later* installs on the next quit. Also available under Help → Check for updates. |
 | **Stays logged in** | The website's 20-day login is kept between launches. |
 | **Remembers the window** | Size, position, maximized state and zoom are restored. |
@@ -19,7 +19,7 @@ dashboard, the app adds desktop features and updates itself.
 | **Tray icon** | Closing the window keeps the app in the tray (tooth icon near the clock), so it reopens instantly and stays logged in. Right-click the icon → Quit to close it completely. You can turn this off under Settings. |
 | **Keyboard shortcuts** | See the table below, or press F1 in the app. |
 | **Printing** | Ctrl+P prints the current page. Receipts open in a PDF window with a print button. File → Save page as PDF. |
-| **Saved files** | Receipts go straight to `Documents\NovaDent\Receipts`, and CSV exports and other files go to `Documents\NovaDent`, without a "Save as" box. After saving, the app offers *Open / Show in folder*. You can change the folder in the File menu. |
+| **Saved files** | Receipts go straight to `Documents\NOVADENT\Receipts`, and CSV exports and other files go to `Documents\NOVADENT`, without a "Save as" box. After saving, the app offers *Open / Show in folder*. You can change the folder in the File menu. |
 | **Offline screen** | If the internet drops, a clear "No connection" screen appears and the app reconnects by itself when the server is reachable again. |
 | **Safe links** | Only novadentclinic-lb.com opens inside the app. WhatsApp, Maps, email and other links open in the normal browser. |
 | **Splash screen and About** | Logo while the dashboard loads. Help → About shows the version. |
@@ -49,7 +49,7 @@ There are no pop-up notifications.
 
 ## Installing on a clinic PC
 
-1. Download `NovaDent-Admin-Setup-x.y.z.exe` from the
+1. Download `NOVADENT-Admin-Setup-x.y.z.exe` from the
    [latest release](https://github.com/printlemon/novadent-app-windows/releases/latest).
 2. Run it. The app is not code-signed (signing certificates are paid), so
    Windows SmartScreen shows "Windows protected your PC". Click
@@ -102,10 +102,10 @@ npm run dist                                # build the installer locally (on Wi
 | `src/downloads.js` | Saved-files folder, receipt printing window |
 | `src/darkmode.js` | Dark mode |
 | `src/contextMenu.js` | Right-click menu |
-| `src/settings.js` | Settings stored in `%APPDATA%\NovaDent Admin\settings.json` |
+| `src/settings.js` | Settings stored in `%APPDATA%\NOVADENT Admin\settings.json` |
 | `src/config.js` | Website address and timing settings |
 | `src/pages/` | Splash and offline screens |
 | `build/` | App and installer icons |
 | `.github/workflows/build.yml` | Builds the installer; publishes releases on `v*` tags |
 
-Logs are in `%APPDATA%\NovaDent Admin\logs` (Help → Troubleshooting → Open log folder).
+Logs are in `%APPDATA%\NOVADENT Admin\logs` (Help → Troubleshooting → Open log folder).

@@ -1,5 +1,5 @@
 // Downloads: receipts, CSV exports and patient files are saved straight to
-// Documents\NovaDent (receipts go to Documents\NovaDent\Receipts), never
+// Documents\NOVADENT (receipts go to Documents\NOVADENT\Receipts), never
 // into a "Save as" box. After saving, the app offers to open or print it.
 
 const { app, dialog, shell, BrowserWindow } = require("electron");
@@ -11,7 +11,7 @@ const settings = require("./settings");
 let log = console;
 
 function defaultDir() {
-    return path.join(app.getPath("documents"), "NovaDent");
+    return path.join(app.getPath("documents"), "NOVADENT");
 }
 
 function getDir() {
@@ -52,7 +52,7 @@ function openPdfWindow(file) {
     const win = new BrowserWindow({
         width: 900,
         height: 1000,
-        title: path.basename(file) + " - NovaDent Admin",
+        title: path.basename(file) + " - NOVADENT Admin",
         icon: path.join(__dirname, "assets", process.platform === "win32" ? "icon.ico" : "icon.png"),
         autoHideMenuBar: true,
         webPreferences: { plugins: true, sandbox: true, contextIsolation: true }
@@ -117,7 +117,7 @@ function setup(ses, getParentWindow, logger) {
 
 async function chooseDir(parent) {
     const { canceled, filePaths } = await dialog.showOpenDialog(parent, {
-        title: "Choose where NovaDent saves files",
+        title: "Choose where NOVADENT saves files",
         defaultPath: getDir(),
         properties: ["openDirectory", "createDirectory"]
     });

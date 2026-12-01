@@ -1,4 +1,4 @@
-// NovaDent Admin: Windows app for the NOVADENT Clinic dashboard.
+// NOVADENT Admin: Windows app for the NOVADENT Clinic dashboard.
 // The app shows the live dashboard (always up to date with the website)
 // and adds desktop features around it: tray, shortcuts, printing,
 // downloads folder, offline screen, dark mode and automatic updates.
@@ -18,7 +18,7 @@ const appMenu = require("./menu");
 
 log.initialize();
 log.transports.file.level = "info";
-log.info(`NovaDent Admin ${app.getVersion()} starting`);
+log.info(`NOVADENT Admin ${app.getVersion()} starting`);
 
 const ICON = path.join(__dirname, "assets", process.platform === "win32" ? "icon.ico" : "icon.png");
 const PAGES = path.join(__dirname, "pages");
@@ -155,7 +155,7 @@ function createMainWindow() {
         minWidth: 900,
         minHeight: 600,
         show: false,
-        title: "NovaDent Admin",
+        title: "NOVADENT Admin",
         icon: ICON,
         backgroundColor: dark ? "#1b1b1f" : "#ffffff",
         webPreferences: {
@@ -195,9 +195,9 @@ function createMainWindow() {
     wc.on("page-title-updated", (e, title) => {
         e.preventDefault();
         const raw = String(title || "");
-        if (/NovaDent Admin/.test(raw)) return mainWindow.setTitle(raw); // the app's own pages
+        if (isLocalPage(wc.getURL())) return mainWindow.setTitle(raw); // the app's own pages
         const clean = raw.replace(/^NOVADENT\s*/i, "").replace(/^[-–·|\s]+/, "");
-        mainWindow.setTitle(clean && !/admin dashboard/i.test(clean) ? `${clean} - NovaDent Admin` : "NovaDent Admin");
+        mainWindow.setTitle(clean && !/admin dashboard/i.test(clean) ? `${clean} - NOVADENT Admin` : "NOVADENT Admin");
     });
 
     wc.on("zoom-changed", (e, direction) => zoom(mainWindow, direction === "in" ? +0.5 : -0.5));
@@ -234,8 +234,8 @@ function createMainWindow() {
             settings.set("trayHintShown", true);
             dialog.showMessageBox({
                 type: "info",
-                title: "NovaDent Admin",
-                message: "NovaDent Admin is still running in the tray.",
+                title: "NOVADENT Admin",
+                message: "NOVADENT Admin is still running in the tray.",
                 detail: "Click the tooth icon near the clock to open it again. To close it completely, right-click that icon and choose Quit. You can change this in Settings.",
                 buttons: ["OK", "Quit now"],
                 defaultId: 0,
@@ -268,7 +268,7 @@ function print(wc) {
 async function savePdf(wc) {
     const win = BrowserWindow.fromWebContents(wc) || mainWindow;
     const stamp = new Date().toISOString().slice(0, 10);
-    const name = (wc.getTitle() || "NovaDent").replace(/[<>:"/\\|?*]/g, "").slice(0, 60).trim() || "NovaDent";
+    const name = (wc.getTitle() || "NOVADENT").replace(/[<>:"/\\|?*]/g, "").slice(0, 60).trim() || "NOVADENT";
     const dir = downloads.getDir();
     fs.mkdirSync(dir, { recursive: true });
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
@@ -315,8 +315,8 @@ async function clearCache() {
 function about(win) {
     dialog.showMessageBox(win || mainWindow, {
         type: "info",
-        title: "About NovaDent Admin",
-        message: `NovaDent Admin ${app.getVersion()}`,
+        title: "About NOVADENT Admin",
+        message: `NOVADENT Admin ${app.getVersion()}`,
         detail: [
             "Windows app for the NOVADENT Clinic dashboard.",
             `Dashboard: ${config.START_URL}`,
@@ -359,7 +359,7 @@ const actions = {
 function trayMenu() {
     const ready = updater.getDownloadedVersion();
     return Menu.buildFromTemplate([
-        { label: "Open NovaDent Admin", click: showMain },
+        { label: "Open NOVADENT Admin", click: showMain },
         { label: "Refresh", click: () => { showMain(); mainWindow.webContents.reload(); } },
         { type: "separator" },
         ready
@@ -374,7 +374,7 @@ function trayMenu() {
 function createTray() {
     try {
         tray = new Tray(ICON);
-        tray.setToolTip("NovaDent Admin");
+        tray.setToolTip("NOVADENT Admin");
         tray.setContextMenu(trayMenu());
         tray.on("click", showMain);
         tray.on("double-click", showMain);
@@ -441,7 +441,7 @@ app.on("web-contents-created", (event, contents) => {
 
 function setupSession() {
     const ses = session.defaultSession;
-    app.userAgentFallback = `${app.userAgentFallback} NovaDentAdmin/${app.getVersion()}`;
+    app.userAgentFallback = `${app.userAgentFallback} NOVADENTAdmin/${app.getVersion()}`;
 
     // Only the clinic website may use clipboard, camera (patient photos)
     // and full screen. Notifications are turned off on purpose.

@@ -1,4 +1,4 @@
-// Small JSON settings store kept in %APPDATA%\NovaDent Admin\settings.json.
+// Small JSON settings store kept in %APPDATA%\NOVADENT Admin\settings.json.
 
 const { app } = require("electron");
 const fs = require("fs");

@@ -78,7 +78,7 @@ jobs:
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: NovaDent-Admin-Setup
+          name: NOVADENT-Admin-Setup
           path: |
             dist/*.exe
             dist/latest.yml

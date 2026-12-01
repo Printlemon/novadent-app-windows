@@ -1,7 +1,7 @@
 {
   "name": "novadent-admin",
-  "productName": "NovaDent Admin",
-  "version": "1.0.0",
+  "productName": "NOVADENT Admin",
+  "version": "1.0.1",
   "description": "NOVADENT Clinic admin dashboard for Windows",
   "main": "src/main.js",
   "author": "NOVADENT Clinic",
@@ -24,7 +24,7 @@
   },
   "build": {
     "appId": "com.novadentclinic.admin",
-    "productName": "NovaDent Admin",
+    "productName": "NOVADENT Admin",
     "copyright": "Copyright © NOVADENT Clinic",
     "directories": {
       "output": "dist",
@@ -44,7 +44,7 @@
         }
       ],
       "icon": "build/icon.ico",
-      "artifactName": "NovaDent-Admin-Setup-${version}.${ext}"
+      "artifactName": "NOVADENT-Admin-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -53,11 +53,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "NovaDent Admin",
+      "shortcutName": "NOVADENT Admin",
       "runAfterFinish": true,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "uninstallDisplayName": "NovaDent Admin",
+      "uninstallDisplayName": "NOVADENT Admin",
       "deleteAppDataOnUninstall": false
     },
     "publish": [

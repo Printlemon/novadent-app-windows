@@ -46,7 +46,7 @@ async function promptRestart() {
     const { response } = await box({
         type: "info",
         title: "Update ready",
-        message: `NovaDent Admin ${downloadedVersion} is ready to install.`,
+        message: `NOVADENT Admin ${downloadedVersion} is ready to install.`,
         detail: "Restart now to finish the update (it takes a few seconds). If you choose Later, it installs the next time you quit the app.",
         buttons: ["Restart now", "Later"],
         defaultId: 0,
@@ -101,7 +101,7 @@ function init(options) {
                 type: "info",
                 title: "No updates",
                 message: "You have the latest version.",
-                detail: `NovaDent Admin ${app.getVersion()}`,
+                detail: `NOVADENT Admin ${app.getVersion()}`,
                 buttons: ["OK"]
             });
         }
