@@ -61,13 +61,16 @@ There are no pop-up notifications.
 
 Each release is built for free by GitHub Actions on a Windows machine.
 
-```bash
-npm version patch          # 1.0.0 -> 1.0.1 (commit + tag v1.0.1)
-git push --follow-tags     # Actions builds and publishes the release
-```
+1. Raise `"version"` in `package.json` (for example `1.0.0` → `1.0.1`), or
+   run `npm version patch --no-git-tag-version`.
+2. Commit and push to `main`.
 
-Run this on `main`. About 5–10 minutes later, the release appears under
-*Releases*, and every installed app picks it up at its next check.
+GitHub Actions sees that `v1.0.1` has no release yet, builds the installer
+and publishes the release, which creates the `v1.0.1` tag. About 5–10
+minutes later, the release appears under *Releases*, and every installed
+app picks it up at its next check. Pushes to `main` that keep the same
+version build the installer without publishing anything. (Pushing a `v*`
+tag yourself also publishes.)
 
 Only app changes (the menus, tray, updates and so on) need a new version.
 Changes to the dashboard itself are made in the

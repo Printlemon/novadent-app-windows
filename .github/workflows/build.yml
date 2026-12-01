@@ -1,8 +1,9 @@
 name: Build Windows app
 
 # Every push builds the installer (download it from the run's "Artifacts").
-# Pushing a version tag such as v1.0.1 also publishes a GitHub Release,
-# which is what installed apps download as their automatic update.
+# A push to main with a new version in package.json (or a v* tag) also
+# publishes a GitHub Release, which installed apps download as their
+# automatic update.
 
 on:
   push:
@@ -46,12 +47,30 @@ jobs:
             exit 1
           fi
 
+      # A push to main whose package.json version has no release yet is
+      # published automatically (the release creates the v<version> tag).
+      - name: Is this a new version on main?
+        id: release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if gh release view "$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$version is already released: building without publishing."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$version is new: it will be published."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build installer
-        if: "!startsWith(github.ref, 'refs/tags/v')"
+        if: "!startsWith(github.ref, 'refs/tags/v') && steps.release.outputs.publish != 'true'"
         run: npx electron-builder --win --x64 --publish never
 
       - name: Build installer and publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || steps.release.outputs.publish == 'true'
         run: npx electron-builder --win --x64 --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
