@@ -2,8 +2,8 @@ name: Build Windows app
 
 # Every push builds the installer (download it from the run's "Artifacts").
 # A push to main with a new version in package.json (or a v* tag) also
-# publishes a GitHub Release, which installed apps download as their
-# automatic update.
+# publishes a GitHub Release with the installer, which installed apps
+# download as their automatic update.
 
 on:
   push:
@@ -47,35 +47,10 @@ jobs:
             exit 1
           fi
 
-      # A push to main whose package.json version has no release yet is
-      # published automatically (the release creates the v<version> tag).
-      - name: Is this a new version on main?
-        id: release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          version="v$(node -p "require('./package.json').version")"
-          if gh release view "$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "$version is already released: building without publishing."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "$version is new: it will be published."
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Build installer
-        if: "!startsWith(github.ref, 'refs/tags/v') && steps.release.outputs.publish != 'true'"
         run: npx electron-builder --win --x64 --publish never
 
-      - name: Build installer and publish release
-        if: startsWith(github.ref, 'refs/tags/v') || steps.release.outputs.publish == 'true'
-        run: npx electron-builder --win --x64 --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload installer
+      - name: Upload installer to this run
         uses: actions/upload-artifact@v4
         with:
           name: NOVADENT-Admin-Setup
@@ -83,3 +58,38 @@ jobs:
             dist/*.exe
             dist/latest.yml
           retention-days: 14
+
+      # Publishes when this version has no release yet, or when its release
+      # is missing the installer (for example after a failed upload).
+      - name: Publish release
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="v$version"
+          exe="dist/NOVADENT-Admin-Setup-$version.exe"
+          files=("$exe" "$exe.blockmap" "dist/latest.yml")
+          for f in "${files[@]}"; do
+            [ -f "$f" ] || { echo "::error::Missing build file $f"; ls dist; exit 1; }
+          done
+
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Creating release $tag"
+            gh release create "$tag" "${files[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "NOVADENT Admin $version" \
+              --notes "Download **NOVADENT-Admin-Setup-$version.exe** below and run it. Installed apps update to this version automatically." \
+              --latest
+          else
+            exes="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets -q '[.assets[].name | select(endswith(".exe"))] | length')"
+            if [ "$exes" = "0" ]; then
+              echo "Release $tag has no installer: uploading it"
+              gh release upload "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest --title "NOVADENT Admin $version"
+            else
+              echo "$tag is already released: nothing to publish."
+            fi
+          fi
