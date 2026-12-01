@@ -1,0 +1,72 @@
+{
+  "name": "novadent-admin",
+  "productName": "NovaDent Admin",
+  "version": "1.0.0",
+  "description": "NOVADENT Clinic admin dashboard for Windows",
+  "main": "src/main.js",
+  "author": "NOVADENT Clinic",
+  "license": "UNLICENSED",
+  "private": true,
+  "repository": "github:printlemon/novadent-app-windows",
+  "scripts": {
+    "start": "electron .",
+    "check": "node scripts/check.js",
+    "dist": "electron-builder --win --x64 --publish never",
+    "release": "electron-builder --win --x64 --publish always"
+  },
+  "dependencies": {
+    "electron-log": "5.4.4",
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.novadentclinic.admin",
+    "productName": "NovaDent Admin",
+    "copyright": "Copyright © NOVADENT Clinic",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "NovaDent-Admin-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "NovaDent Admin",
+      "runAfterFinish": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "uninstallDisplayName": "NovaDent Admin",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "printlemon",
+        "repo": "novadent-app-windows",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

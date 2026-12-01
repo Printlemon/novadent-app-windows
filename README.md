@@ -1,1 +1,108 @@
-# novadent-app-windows
+# NovaDent Admin (Windows app)
+
+Windows desktop app for the NOVADENT Clinic admin dashboard
+(<https://novadentclinic-lb.com/admin-calendar.php>).
+
+The app shows the **live** dashboard, so any change pushed to the website
+appears in the app right away, without a new app version. Around the
+dashboard, the app adds desktop features and updates itself.
+
+## Features
+
+| | |
+|---|---|
+| **Installer** | `NovaDent-Admin-Setup-x.y.z.exe`, with desktop and Start menu shortcuts. Installs for the current Windows user, so no administrator password is needed. |
+| **Automatic updates** | Checks 15 seconds after start and then every 4 hours. Downloads in the background, shows progress on the taskbar icon, then asks *Restart now / Later*. *Later* installs on the next quit. Also available under Help → Check for updates. |
+| **Stays logged in** | The website's 20-day login is kept between launches. |
+| **Remembers the window** | Size, position, maximized state and zoom are restored. |
+| **Start with Windows** | Settings → Start with Windows. |
+| **Tray icon** | Closing the window keeps the app in the tray (tooth icon near the clock), so it reopens instantly and stays logged in. Right-click the icon → Quit to close it completely. You can turn this off under Settings. |
+| **Keyboard shortcuts** | See the table below, or press F1 in the app. |
+| **Printing** | Ctrl+P prints the current page. Receipts open in a PDF window with a print button. File → Save page as PDF. |
+| **Saved files** | Receipts go straight to `Documents\NovaDent\Receipts`, and CSV exports and other files go to `Documents\NovaDent`, without a "Save as" box. After saving, the app offers *Open / Show in folder*. You can change the folder in the File menu. |
+| **Offline screen** | If the internet drops, a clear "No connection" screen appears and the app reconnects by itself when the server is reachable again. |
+| **Safe links** | Only novadentclinic-lb.com opens inside the app. WhatsApp, Maps, email and other links open in the normal browser. |
+| **Splash screen and About** | Logo while the dashboard loads. Help → About shows the version. |
+| **Dark mode** | View → Dark mode (Ctrl+Shift+D). Photos, logos and X-rays keep their real colours. |
+| **Right-click menu** | Spelling suggestions, cut/copy/paste, copy link, copy or save an image. |
+| **Several clinic PCs** | Install the app on each PC; each person logs in with their own account (admin or assistant). |
+
+There are no pop-up notifications.
+
+### Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| Ctrl+F | Search patients and visits |
+| Ctrl+N | New appointment |
+| Ctrl+T | Go to today |
+| Ctrl+H | Dashboard home |
+| Ctrl+P | Print |
+| Ctrl+S | Save page as PDF |
+| F5 / Ctrl+R | Refresh |
+| Alt+Left / Alt+Right | Back / Forward |
+| Ctrl+Plus / Ctrl+Minus / Ctrl+0 | Zoom |
+| Ctrl+Shift+D | Dark mode |
+| F11 | Full screen |
+| F1 | List of shortcuts |
+| Ctrl+Q | Quit |
+
+## Installing on a clinic PC
+
+1. Download `NovaDent-Admin-Setup-x.y.z.exe` from the
+   [latest release](https://github.com/printlemon/novadent-app-windows/releases/latest).
+2. Run it. The app is not code-signed (signing certificates are paid), so
+   Windows SmartScreen shows "Windows protected your PC". Click
+   **More info → Run anyway**. This happens only for the first install;
+   updates install without it.
+3. Log in once. From then on, the app updates itself.
+
+## Publishing a new version
+
+Each release is built for free by GitHub Actions on a Windows machine.
+
+```bash
+npm version patch          # 1.0.0 -> 1.0.1 (commit + tag v1.0.1)
+git push --follow-tags     # Actions builds and publishes the release
+```
+
+Run this on `main`. About 5–10 minutes later, the release appears under
+*Releases*, and every installed app picks it up at its next check.
+
+Only app changes (the menus, tray, updates and so on) need a new version.
+Changes to the dashboard itself are made in the
+[website repository](https://github.com/printlemon/novadent-website) and
+appear in the app immediately.
+
+> **Automatic updates need this repository to be public** (Settings →
+> General → Danger zone → Change visibility). Installed apps download
+> updates from this repository's Releases, and GitHub only allows that
+> without a password when the repository is public. The repository has no
+> passwords or patient data: it contains only the app code, and the
+> dashboard stays behind its login on the website.
+
+## Development
+
+```bash
+npm install
+npm start                                   # run the app from source
+NOVADENT_URL=http://localhost:8000 npm start  # point it at a local copy of the website
+npm run check                               # syntax check
+npm run dist                                # build the installer locally (on Windows)
+```
+
+| File | Purpose |
+|---|---|
+| `src/main.js` | App start, main window, tray, security rules, offline handling |
+| `src/menu.js` | Menu bar and keyboard shortcuts |
+| `src/updater.js` | Automatic updates (electron-updater, GitHub Releases) |
+| `src/downloads.js` | Saved-files folder, receipt printing window |
+| `src/darkmode.js` | Dark mode |
+| `src/contextMenu.js` | Right-click menu |
+| `src/settings.js` | Settings stored in `%APPDATA%\NovaDent Admin\settings.json` |
+| `src/config.js` | Website address and timing settings |
+| `src/pages/` | Splash and offline screens |
+| `build/` | App and installer icons |
+| `.github/workflows/build.yml` | Builds the installer; publishes releases on `v*` tags |
+
+Logs are in `%APPDATA%\NovaDent Admin\logs` (Help → Troubleshooting → Open log folder).
