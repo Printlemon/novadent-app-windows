@@ -437,6 +437,11 @@ app.on("web-contents-created", (event, contents) => {
     contents.on("destroyed", () => darkmode.forget(contents));
 
     contextMenu.attach(contents, isAllowedUrl);
+
+    // Keyboard shortcuts (the menu bar only has Reload and Settings).
+    contents.on("before-input-event", (e, input) => {
+        if (appMenu.handleKey(input, contents)) e.preventDefault();
+    });
 });
 
 function setupSession() {

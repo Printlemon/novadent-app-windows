@@ -1,4 +1,4 @@
-// Menu bar and keyboard shortcuts.
+// Menu bar (Reload + Settings) and keyboard shortcuts.
 
 const { app, Menu, dialog, shell } = require("electron");
 
@@ -42,6 +42,7 @@ const SHORTCUTS = [
     ["Ctrl+Plus / Ctrl+Minus / Ctrl+0", "Zoom in / out / reset"],
     ["Ctrl+Shift+D", "Dark mode on/off"],
     ["F11", "Full screen"],
+    ["F1", "List of shortcuts"],
     ["Ctrl+Q", "Quit the app"]
 ];
 
@@ -56,80 +57,26 @@ function showShortcuts(win) {
 }
 
 // actions: callbacks provided by main.js
-function build(actions) {
+let actions = null;
+
+// The menu bar has only two entries: Reload, and Settings (everything else).
+// Shortcuts shown next to items are handled by handleKey below, so they
+// work even though the old File/Edit/Go/View menus are gone.
+function build(a) {
+    actions = a;
     const wc = (win) => actions.targetContents(win);
+    const key = (accelerator) => ({ accelerator, registerAccelerator: false });
     const updateLabel = actions.updateReady()
         ? `Restart to install version ${actions.updateReady()}`
         : "Check for updates…";
 
     const template = [
         {
-            label: "&File",
-            submenu: [
-                { label: "Print…", accelerator: "CmdOrCtrl+P", click: (m, win) => actions.print(wc(win)) },
-                { label: "Save page as PDF…", accelerator: "CmdOrCtrl+S", click: (m, win) => actions.savePdf(wc(win)) },
-                { type: "separator" },
-                { label: "Open saved files folder", click: () => actions.openDownloads() },
-                { label: "Change saved files folder…", click: (m, win) => actions.chooseDownloads(win) },
-                { type: "separator" },
-                { label: "Log out", click: () => actions.logout() },
-                { type: "separator" },
-                { label: "Quit NOVADENT Admin", accelerator: "CmdOrCtrl+Q", click: () => actions.quit() }
-            ]
+            label: "⟳  Reload",
+            click: (m, win) => wc(win).reload()
         },
         {
-            label: "&Edit",
-            submenu: [
-                { role: "undo" },
-                { role: "redo" },
-                { type: "separator" },
-                { role: "cut" },
-                { role: "copy" },
-                { role: "paste" },
-                { role: "pasteAndMatchStyle", label: "Paste as plain text" },
-                { role: "selectAll" }
-            ]
-        },
-        {
-            label: "&Go",
-            submenu: [
-                { label: "Dashboard home", accelerator: "CmdOrCtrl+H", click: () => actions.home() },
-                { label: "Search patients and visits", accelerator: "CmdOrCtrl+F", click: () => focusSearch(actions.mainContents()) },
-                {
-                    label: "New appointment",
-                    accelerator: "CmdOrCtrl+N",
-                    click: () => clickFirstVisible(actions.mainContents(), ["newAppointmentBtn", "dashboardNewAppointment"])
-                },
-                { label: "Today", accelerator: "CmdOrCtrl+T", click: () => clickFirstVisible(actions.mainContents(), ["todayTopBtn"]) },
-                { type: "separator" },
-                { label: "Back", accelerator: "Alt+Left", click: (m, win) => { const c = wc(win); if (c.navigationHistory.canGoBack()) c.navigationHistory.goBack(); } },
-                { label: "Forward", accelerator: "Alt+Right", click: (m, win) => { const c = wc(win); if (c.navigationHistory.canGoForward()) c.navigationHistory.goForward(); } }
-            ]
-        },
-        {
-            label: "&View",
-            submenu: [
-                { label: "Refresh", accelerator: "F5", click: (m, win) => wc(win).reload() },
-                { label: "Refresh ", accelerator: "CmdOrCtrl+R", visible: false, acceleratorWorksWhenHidden: true, click: (m, win) => wc(win).reload() },
-                { label: "Hard refresh (clear page cache)", accelerator: "CmdOrCtrl+F5", click: (m, win) => wc(win).reloadIgnoringCache() },
-                { type: "separator" },
-                { label: "Zoom in", accelerator: "CmdOrCtrl+=", click: (m, win) => actions.zoom(win, +0.5) },
-                { label: "Zoom in ", accelerator: "CmdOrCtrl+Plus", visible: false, acceleratorWorksWhenHidden: true, click: (m, win) => actions.zoom(win, +0.5) },
-                { label: "Zoom out", accelerator: "CmdOrCtrl+-", click: (m, win) => actions.zoom(win, -0.5) },
-                { label: "Actual size", accelerator: "CmdOrCtrl+0", click: (m, win) => actions.zoom(win, 0) },
-                { type: "separator" },
-                {
-                    label: "Dark mode",
-                    type: "checkbox",
-                    accelerator: "CmdOrCtrl+Shift+D",
-                    checked: actions.isDarkMode(),
-                    click: (m) => actions.setDarkMode(m.checked)
-                },
-                { role: "togglefullscreen", label: "Full screen", accelerator: "F11" }
-            ]
-        },
-        {
-            label: "&Settings",
+            label: "⚙  Settings",
             submenu: [
                 {
                     label: "Start with Windows",
@@ -143,26 +90,43 @@ function build(actions) {
                     type: "checkbox",
                     checked: actions.isCloseToTray(),
                     click: (m) => actions.setCloseToTray(m.checked)
-                }
-            ]
-        },
-        {
-            label: "&Help",
-            submenu: [
-                { label: "Keyboard shortcuts", accelerator: "F1", click: (m, win) => showShortcuts(win) },
-                { label: updateLabel, click: () => actions.checkUpdates() },
+                },
+                {
+                    label: "Dark mode",
+                    type: "checkbox",
+                    ...key("CmdOrCtrl+Shift+D"),
+                    checked: actions.isDarkMode(),
+                    click: (m) => actions.setDarkMode(m.checked)
+                },
+                {
+                    label: "Zoom",
+                    submenu: [
+                        { label: "Zoom in", ...key("CmdOrCtrl+="), click: (m, win) => actions.zoom(win, +0.5) },
+                        { label: "Zoom out", ...key("CmdOrCtrl+-"), click: (m, win) => actions.zoom(win, -0.5) },
+                        { label: "Actual size", ...key("CmdOrCtrl+0"), click: (m, win) => actions.zoom(win, 0) }
+                    ]
+                },
                 { type: "separator" },
+                { label: "Print…", ...key("CmdOrCtrl+P"), click: (m, win) => actions.print(wc(win)) },
+                { label: "Save page as PDF…", ...key("CmdOrCtrl+S"), click: (m, win) => actions.savePdf(wc(win)) },
+                { label: "Open saved files folder", click: () => actions.openDownloads() },
+                { label: "Change saved files folder…", click: (m, win) => actions.chooseDownloads(win) },
+                { type: "separator" },
+                { label: updateLabel, click: () => actions.checkUpdates() },
+                { label: "Keyboard shortcuts", ...key("F1"), click: (m, win) => showShortcuts(win) },
                 {
                     label: "Troubleshooting",
                     submenu: [
                         { label: "Clear cache and reload (stays logged in)", click: () => actions.clearCache() },
                         { label: "Open log folder", click: () => actions.openLogs() },
-                        { label: "Developer tools", accelerator: "CmdOrCtrl+Shift+I", click: (m, win) => wc(win).toggleDevTools() }
+                        { label: "Developer tools", ...key("CmdOrCtrl+Shift+I"), click: (m, win) => wc(win).toggleDevTools() }
                     ]
                 },
                 { label: "Open website in browser", click: () => shell.openExternal(actions.homeUrl()) },
+                { label: "About NOVADENT Admin", click: (m, win) => actions.about(win) },
                 { type: "separator" },
-                { label: "About NOVADENT Admin", click: (m, win) => actions.about(win) }
+                { label: "Log out", click: () => actions.logout() },
+                { label: "Quit NOVADENT Admin", ...key("CmdOrCtrl+Q"), click: () => actions.quit() }
             ]
         }
     ];
@@ -170,4 +134,47 @@ function build(actions) {
     return Menu.buildFromTemplate(template);
 }
 
-module.exports = { build, SHORTCUTS };
+// Keyboard shortcuts, checked on every key press in any app window.
+// Returns true when the key was used (so the page does not also get it).
+function handleKey(input, contents) {
+    if (!actions || input.type !== "keyDown") return false;
+    const BrowserWindow = require("electron").BrowserWindow;
+    const win = BrowserWindow.fromWebContents(contents);
+    const ctrl = input.control || input.meta;
+    const k = input.key.length === 1 ? input.key.toLowerCase() : input.key;
+    const main = () => actions.mainContents();
+    const nav = contents.navigationHistory;
+
+    const run = (fn) => { fn(); return true; };
+
+    if (k === "F5") return run(() => (ctrl ? contents.reloadIgnoringCache() : contents.reload()));
+    if (k === "F11") return run(() => win && win.setFullScreen(!win.isFullScreen()));
+    if (k === "F1") return run(() => showShortcuts(win));
+    if (input.alt && !ctrl && k === "ArrowLeft") return run(() => nav.canGoBack() && nav.goBack());
+    if (input.alt && !ctrl && k === "ArrowRight") return run(() => nav.canGoForward() && nav.goForward());
+    if (!ctrl || input.alt) return false;
+
+    if (input.shift) {
+        if (k === "d") return run(() => actions.setDarkMode(!actions.isDarkMode()));
+        if (k === "i") return run(() => contents.toggleDevTools());
+        if (k === "r") return run(() => contents.reloadIgnoringCache());
+        if (k === "+") return run(() => actions.zoom(win, +0.5)); // Ctrl+Shift+= on most keyboards
+        return false;
+    }
+    switch (k) {
+        case "r": return run(() => contents.reload());
+        case "f": return run(() => focusSearch(main()));
+        case "n": return run(() => clickFirstVisible(main(), ["newAppointmentBtn", "dashboardNewAppointment"]));
+        case "t": return run(() => clickFirstVisible(main(), ["todayTopBtn"]));
+        case "h": return run(() => actions.home());
+        case "p": return run(() => actions.print(contents));
+        case "s": return run(() => actions.savePdf(contents));
+        case "q": return run(() => actions.quit());
+        case "=": case "+": return run(() => actions.zoom(win, +0.5));
+        case "-": return run(() => actions.zoom(win, -0.5));
+        case "0": return run(() => actions.zoom(win, 0));
+        default: return false;
+    }
+}
+
+module.exports = { build, handleKey, SHORTCUTS };
