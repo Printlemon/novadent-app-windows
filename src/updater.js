@@ -127,11 +127,15 @@ function init(options) {
         log.warn("Updater error:", err && err.message);
         if (manualCheck) {
             manualCheck = false;
+            const text = String((err && err.message) || "");
+            const notFound = /\b404\b|not found/i.test(text);
             box({
                 type: "warning",
                 title: "Update check failed",
                 message: "Could not check for updates.",
-                detail: "Check the internet connection and try again later.",
+                detail: notFound
+                    ? "The update server did not answer (404). The app's GitHub page is probably private, so installed apps cannot see new versions."
+                    : "Check the internet connection and try again later.\n\nDetails: " + text.split("\n")[0].slice(0, 200),
                 buttons: ["OK"]
             });
         }

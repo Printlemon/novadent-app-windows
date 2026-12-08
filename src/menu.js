@@ -1,4 +1,4 @@
-// Menu bar (Reload + Settings) and keyboard shortcuts.
+// Settings menu (opened from the top bar) and keyboard shortcuts.
 
 const { app, Menu, dialog, shell } = require("electron");
 
@@ -59,10 +59,9 @@ function showShortcuts(win) {
 // actions: callbacks provided by main.js
 let actions = null;
 
-// The menu bar has only two entries: Reload, and Settings (everything else).
-// Shortcuts shown next to items are handled by handleKey below, so they
-// work even though the old File/Edit/Go/View menus are gone.
-function build(a) {
+// The Settings menu, opened by the Settings button in the app's top bar.
+// Shortcuts shown next to items are handled by handleKey below.
+function buildSettings(a) {
     actions = a;
     const wc = (win) => actions.targetContents(win);
     const key = (accelerator) => ({ accelerator, registerAccelerator: false });
@@ -70,14 +69,7 @@ function build(a) {
         ? `Restart to install version ${actions.updateReady()}`
         : "Check for updates…";
 
-    const template = [
-        {
-            label: "⟳  Reload",
-            click: (m, win) => wc(win).reload()
-        },
-        {
-            label: "⚙  Settings",
-            submenu: [
+    return Menu.buildFromTemplate([
                 {
                     label: "Start with Windows",
                     type: "checkbox",
@@ -127,19 +119,14 @@ function build(a) {
                 { type: "separator" },
                 { label: "Log out", click: () => actions.logout() },
                 { label: "Quit NOVADENT Admin", ...key("CmdOrCtrl+Q"), click: () => actions.quit() }
-            ]
-        }
-    ];
-
-    return Menu.buildFromTemplate(template);
+    ]);
 }
 
 // Keyboard shortcuts, checked on every key press in any app window.
 // Returns true when the key was used (so the page does not also get it).
 function handleKey(input, contents) {
     if (!actions || input.type !== "keyDown") return false;
-    const BrowserWindow = require("electron").BrowserWindow;
-    const win = BrowserWindow.fromWebContents(contents);
+    const win = actions.windowFor(contents);
     const ctrl = input.control || input.meta;
     const k = input.key.length === 1 ? input.key.toLowerCase() : input.key;
     const main = () => actions.mainContents();
@@ -177,4 +164,8 @@ function handleKey(input, contents) {
     }
 }
 
-module.exports = { build, handleKey, SHORTCUTS };
+function setActions(a) {
+    actions = a;
+}
+
+module.exports = { buildSettings, handleKey, setActions, SHORTCUTS };

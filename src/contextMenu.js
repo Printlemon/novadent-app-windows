@@ -3,8 +3,9 @@
 
 const { Menu, clipboard, shell } = require("electron");
 
-function attach(webContents, isAllowedUrl) {
+function attach(webContents, isAllowedUrl, skip) {
     webContents.on("context-menu", (event, params) => {
+        if (skip && skip()) return; // the app's own top bar
         const items = [];
         const flags = params.editFlags || {};
 

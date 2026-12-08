@@ -1,9 +1,14 @@
 // NOVADENT Admin: Windows app for the NOVADENT Clinic dashboard.
 // The app shows the live dashboard (always up to date with the website)
-// and adds desktop features around it: tray, shortcuts, printing,
-// downloads folder, offline screen, dark mode and automatic updates.
+// and adds desktop features around it: a top bar with Reload and
+// Settings, tray, shortcuts, printing, downloads folder, offline screen,
+// dark mode and automatic updates.
+//
+// Window layout:
+//   mainWindow            the window; its own page is the top bar (toolbar.html)
+//   └─ dashboardView      the clinic website, below the top bar
 
-const { app, BrowserWindow, Tray, Menu, dialog, shell, session, screen, net } = require("electron");
+const { app, BrowserWindow, WebContentsView, Tray, Menu, dialog, shell, session, screen, net, ipcMain, webContents: allContents } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const log = require("electron-log/main");
@@ -22,12 +27,19 @@ log.info(`NOVADENT Admin ${app.getVersion()} starting`);
 
 const ICON = path.join(__dirname, "assets", process.platform === "win32" ? "icon.ico" : "icon.png");
 const PAGES = path.join(__dirname, "pages");
+const TOOLBAR_HEIGHT = 46;
+const TOOLBAR_COLOR = "#1c3f70";
 
 let mainWindow = null;
+let dashboardView = null;
 let splashWindow = null;
 let tray = null;
 let isQuitting = false;
 let reconnectTimer = null;
+
+// The app's own top bar. It gets no right-click menu and passes keyboard
+// shortcuts on to the dashboard.
+const ownUi = new WeakSet();
 
 // ---------------------------------------------------------------- helpers
 
@@ -56,9 +68,22 @@ function isLocalPage(url) {
     return typeof url === "string" && url.startsWith("file:");
 }
 
+function dash() {
+    return dashboardView.webContents;
+}
+
+// The window a page belongs to (the dashboard view belongs to mainWindow).
+function windowFor(contents) {
+    if (!contents) return mainWindow;
+    if (dashboardView && contents === dash()) return mainWindow;
+    return BrowserWindow.fromWebContents(contents) || mainWindow;
+}
+
+// The page an action should act on: the dashboard for the main window,
+// otherwise the pop-up window's own page.
 function targetContents(win) {
-    const w = win && !win.isDestroyed() ? win : mainWindow;
-    return w.webContents;
+    if (!win || win.isDestroyed() || win === mainWindow) return dash();
+    return win.webContents;
 }
 
 function showMain() {
@@ -66,6 +91,7 @@ function showMain() {
     if (mainWindow.isMinimized()) mainWindow.restore();
     if (!mainWindow.isVisible()) mainWindow.show();
     mainWindow.focus();
+    dash().focus();
 }
 
 function quitApp() {
@@ -98,13 +124,54 @@ function saveWindowState() {
     settings.set("window", { width: b.width, height: b.height, x: b.x, y: b.y, maximized: mainWindow.isMaximized() });
 }
 
+function layoutDashboard() {
+    if (!mainWindow || mainWindow.isDestroyed() || !dashboardView) return;
+    const [width, height] = mainWindow.getContentSize();
+    dashboardView.setBounds({ x: 0, y: TOOLBAR_HEIGHT, width, height: Math.max(0, height - TOOLBAR_HEIGHT) });
+}
+
+// ------------------------------------------------------------ top bar
+
+let dashLoading = false;
+
+function sendToolbarState() {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.webContents.send("toolbar:state", {
+        loading: dashLoading,
+        updateVersion: updater.getDownloadedVersion() || null
+    });
+}
+
+function fromToolbar(event) {
+    return mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents;
+}
+
+function setupToolbarIpc() {
+    ipcMain.on("toolbar:reload", (event) => {
+        if (!fromToolbar(event)) return;
+        dash().reload();
+        dash().focus();
+    });
+    ipcMain.on("toolbar:install-update", (event) => {
+        if (fromToolbar(event)) updater.installNow();
+    });
+    ipcMain.handle("toolbar:settings", (event, point) => {
+        if (!fromToolbar(event)) return;
+        const x = Math.max(0, Math.round(Number(point && point.x) || 0));
+        const y = Math.max(0, Math.round(Number(point && point.y) || TOOLBAR_HEIGHT));
+        return new Promise((resolve) => {
+            appMenu.buildSettings(actions).popup({ window: mainWindow, x, y, callback: resolve });
+        });
+    });
+}
+
 // ------------------------------------------------------------ offline page
 
 function showOffline(failedUrl, reason) {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (!dashboardView) return;
     const target = isAllowedUrl(failedUrl) ? failedUrl : config.START_URL;
     log.warn("Cannot load", failedUrl, reason);
-    mainWindow.loadFile(path.join(PAGES, "offline.html"), { query: { target, reason: reason || "" } });
+    dash().loadFile(path.join(PAGES, "offline.html"), { query: { target, reason: reason || "" } });
 
     clearInterval(reconnectTimer);
     reconnectTimer = setInterval(async () => {
@@ -114,7 +181,7 @@ function showOffline(failedUrl, reason) {
                 clearInterval(reconnectTimer);
                 reconnectTimer = null;
                 log.info("Server reachable again, reloading");
-                if (mainWindow && !mainWindow.isDestroyed()) mainWindow.loadURL(target);
+                if (dashboardView) dash().loadURL(target);
             }
         } catch (e) { /* still offline */ }
     }, config.RECONNECT_INTERVAL_MS);
@@ -157,7 +224,23 @@ function createMainWindow() {
         show: false,
         title: "NOVADENT Admin",
         icon: ICON,
-        backgroundColor: dark ? "#1b1b1f" : "#ffffff",
+        backgroundColor: TOOLBAR_COLOR,
+        // Our own styled top bar instead of the plain Windows menu bar.
+        // Windows still draws its minimize / maximize / close buttons.
+        titleBarStyle: "hidden",
+        titleBarOverlay: { color: TOOLBAR_COLOR, symbolColor: "#ffffff", height: TOOLBAR_HEIGHT },
+        webPreferences: {
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true,
+            preload: path.join(__dirname, "toolbar-preload.js")
+        }
+    });
+    ownUi.add(mainWindow.webContents);
+    mainWindow.loadFile(path.join(PAGES, "toolbar.html"));
+    mainWindow.webContents.on("did-finish-load", sendToolbarState);
+
+    dashboardView = new WebContentsView({
         webPreferences: {
             contextIsolation: true,
             nodeIntegration: false,
@@ -165,20 +248,35 @@ function createMainWindow() {
             spellcheck: true
         }
     });
+    dashboardView.setBackgroundColor(dark ? "#1b1b1f" : "#ffffff");
+    mainWindow.contentView.addChildView(dashboardView);
+    layoutDashboard();
+    mainWindow.on("resize", layoutDashboard);
+    mainWindow.on("maximize", layoutDashboard);
+    mainWindow.on("unmaximize", layoutDashboard);
+    mainWindow.on("enter-full-screen", layoutDashboard);
+    mainWindow.on("leave-full-screen", layoutDashboard);
 
     let shown = false;
     const reveal = () => {
         if (shown || !mainWindow || mainWindow.isDestroyed()) return;
         shown = true;
         if (st.maximized) mainWindow.maximize();
+        layoutDashboard();
         // Started by Windows at login with "--hidden": stay in the tray.
-        if (!process.argv.includes("--hidden")) mainWindow.show();
+        if (!process.argv.includes("--hidden")) {
+            mainWindow.show();
+            dash().focus();
+        }
         closeSplash();
     };
-    mainWindow.once("ready-to-show", reveal);
     setTimeout(reveal, 15000); // never leave the user looking at the splash
 
-    const wc = mainWindow.webContents;
+    const wc = dash();
+
+    wc.once("did-finish-load", reveal);
+    wc.on("did-start-loading", () => { dashLoading = true; sendToolbarState(); });
+    wc.on("did-stop-loading", () => { dashLoading = false; sendToolbarState(); });
 
     wc.on("did-fail-load", (e, code, description, url, isMainFrame) => {
         // -3 = navigation aborted (a normal redirect or a new click).
@@ -192,8 +290,8 @@ function createMainWindow() {
         wc.setZoomLevel(settings.get("zoomLevel") || 0);
     });
 
+    // Taskbar title follows the dashboard page.
     wc.on("page-title-updated", (e, title) => {
-        e.preventDefault();
         const raw = String(title || "");
         if (isLocalPage(wc.getURL())) return mainWindow.setTitle(raw); // the app's own pages
         const clean = raw.replace(/^NOVADENT\s*/i, "").replace(/^[-–·|\s]+/, "");
@@ -204,10 +302,10 @@ function createMainWindow() {
 
     wc.on("render-process-gone", (e, details) => {
         log.error("Page crashed:", details.reason);
-        if (details.reason !== "clean-exit") setTimeout(() => !mainWindow.isDestroyed() && wc.reload(), 1000);
+        if (details.reason !== "clean-exit") setTimeout(() => !wc.isDestroyed() && wc.reload(), 1000);
     });
 
-    mainWindow.on("unresponsive", async () => {
+    wc.on("unresponsive", async () => {
         const { response } = await dialog.showMessageBox(mainWindow, {
             type: "warning",
             title: "Not responding",
@@ -244,19 +342,21 @@ function createMainWindow() {
         }
     });
 
-    mainWindow.on("closed", () => { mainWindow = null; });
+    mainWindow.on("closed", () => {
+        mainWindow = null;
+        dashboardView = null;
+    });
 
-    mainWindow.loadURL(config.START_URL);
+    wc.loadURL(config.START_URL);
 }
 
 // ------------------------------------------------------------ actions
 
 function zoom(win, step) {
-    const w = win && !win.isDestroyed() ? win : mainWindow;
-    const wc = w.webContents;
+    const wc = targetContents(win);
     const level = step === 0 ? 0 : Math.max(-3, Math.min(4, wc.getZoomLevel() + step));
     wc.setZoomLevel(level);
-    if (w === mainWindow) settings.set("zoomLevel", level);
+    if (dashboardView && wc === dash()) settings.set("zoomLevel", level);
 }
 
 function print(wc) {
@@ -266,7 +366,7 @@ function print(wc) {
 }
 
 async function savePdf(wc) {
-    const win = BrowserWindow.fromWebContents(wc) || mainWindow;
+    const win = windowFor(wc);
     const stamp = new Date().toISOString().slice(0, 10);
     const name = (wc.getTitle() || "NOVADENT").replace(/[<>:"/\\|?*]/g, "").slice(0, 60).trim() || "NOVADENT";
     const dir = downloads.getDir();
@@ -289,9 +389,8 @@ async function savePdf(wc) {
 
 function setDarkMode(on) {
     settings.set("darkMode", !!on);
-    BrowserWindow.getAllWindows().forEach((w) => {
-        const url = w.webContents.getURL();
-        if (isAllowedUrl(url)) darkmode.apply(w.webContents, !!on);
+    allContents.getAllWebContents().forEach((wc) => {
+        if (!ownUi.has(wc) && isAllowedUrl(wc.getURL())) darkmode.apply(wc, !!on);
     });
     refreshMenus();
 }
@@ -309,7 +408,7 @@ function isOpenAtLogin() {
 
 async function clearCache() {
     await session.defaultSession.clearCache();
-    if (mainWindow) mainWindow.webContents.reloadIgnoringCache();
+    if (dashboardView) dash().reloadIgnoringCache();
 }
 
 function about(win) {
@@ -331,14 +430,15 @@ function about(win) {
 
 const actions = {
     targetContents,
-    mainContents: () => mainWindow.webContents,
+    windowFor,
+    mainContents: () => dash(),
     print,
     savePdf,
     openDownloads: () => downloads.openDir(),
     chooseDownloads: (win) => downloads.chooseDir(win || mainWindow),
-    logout: () => { showMain(); mainWindow.loadURL(config.LOGOUT_URL); },
+    logout: () => { showMain(); dash().loadURL(config.LOGOUT_URL); },
     quit: quitApp,
-    home: () => { showMain(); mainWindow.loadURL(config.START_URL); },
+    home: () => { showMain(); dash().loadURL(config.START_URL); },
     homeUrl: () => config.START_URL,
     zoom,
     isDarkMode: () => !!settings.get("darkMode"),
@@ -360,7 +460,7 @@ function trayMenu() {
     const ready = updater.getDownloadedVersion();
     return Menu.buildFromTemplate([
         { label: "Open NOVADENT Admin", click: showMain },
-        { label: "Refresh", click: () => { showMain(); mainWindow.webContents.reload(); } },
+        { label: "Reload", click: () => { showMain(); dash().reload(); } },
         { type: "separator" },
         ready
             ? { label: `Restart to install version ${ready}`, click: () => updater.installNow() }
@@ -384,13 +484,15 @@ function createTray() {
     }
 }
 
+// The Settings menu is built fresh each time it opens; this keeps the
+// tray menu and the top bar's "Update ready" button up to date.
 function refreshMenus() {
-    Menu.setApplicationMenu(appMenu.build(actions));
     if (tray) tray.setContextMenu(trayMenu());
+    sendToolbarState();
 }
 
 // ------------------------------------------------------------ security & links
-// Applied to every page the app opens (main window, pop-ups, PDF viewer).
+// Applied to every page the app opens (dashboard, pop-ups, PDF viewer).
 
 const childWindowOptions = {
     icon: ICON,
@@ -419,8 +521,7 @@ app.on("web-contents-created", (event, contents) => {
     contents.on("will-attach-webview", (e) => e.preventDefault());
 
     contents.on("will-prevent-unload", (e) => {
-        const win = BrowserWindow.fromWebContents(contents);
-        const choice = dialog.showMessageBoxSync(win, {
+        const choice = dialog.showMessageBoxSync(windowFor(contents), {
             type: "question",
             title: "Leave this page?",
             message: "You have changes that are not saved yet.",
@@ -436,11 +537,13 @@ app.on("web-contents-created", (event, contents) => {
 
     contents.on("destroyed", () => darkmode.forget(contents));
 
-    contextMenu.attach(contents, isAllowedUrl);
+    contextMenu.attach(contents, isAllowedUrl, () => ownUi.has(contents));
 
-    // Keyboard shortcuts (the menu bar only has Reload and Settings).
+    // Keyboard shortcuts. Keys pressed while the top bar has focus act on
+    // the dashboard.
     contents.on("before-input-event", (e, input) => {
-        if (appMenu.handleKey(input, contents)) e.preventDefault();
+        const target = ownUi.has(contents) && dashboardView ? dash() : contents;
+        if (appMenu.handleKey(input, target)) e.preventDefault();
     });
 });
 
@@ -471,7 +574,10 @@ if (!app.requestSingleInstanceLock()) {
 
     app.whenReady().then(() => {
         settings.load();
+        Menu.setApplicationMenu(null); // no Windows menu bar: the top bar replaces it
+        appMenu.setActions(actions);
         setupSession();
+        setupToolbarIpc();
         createSplash();
         createMainWindow();
         createTray();

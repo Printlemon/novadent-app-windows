@@ -11,19 +11,20 @@ dashboard, the app adds desktop features and updates itself.
 
 | | |
 |---|---|
+| **Top bar** | A navy NOVADENT bar with two buttons: **Reload** and **Settings** (Start with Windows, tray, dark mode, zoom, print, PDF, saved files, updates, shortcuts, log out, quit). A green **Update ready** button appears when a new version has downloaded. There is no Windows menu bar. |
 | **Installer** | `NOVADENT-Admin-Setup-x.y.z.exe`, with desktop and Start menu shortcuts. Installs for the current Windows user, so no administrator password is needed. |
-| **Automatic updates** | Checks 15 seconds after start and then every 4 hours. Downloads in the background, shows progress on the taskbar icon, then asks *Restart now / Later*. *Later* installs on the next quit. Also available under Help → Check for updates. |
+| **Automatic updates** | Checks 15 seconds after start and then every 4 hours. Downloads in the background, shows progress on the taskbar icon, then asks *Restart now / Later*. *Later* installs on the next quit. Also available under Settings → Check for updates. |
 | **Stays logged in** | The website's 20-day login is kept between launches. |
 | **Remembers the window** | Size, position, maximized state and zoom are restored. |
 | **Start with Windows** | Settings → Start with Windows. |
 | **Tray icon** | Closing the window keeps the app in the tray (tooth icon near the clock), so it reopens instantly and stays logged in. Right-click the icon → Quit to close it completely. You can turn this off under Settings. |
 | **Keyboard shortcuts** | See the table below, or press F1 in the app. |
 | **Printing** | Ctrl+P prints the current page. Receipts open in a PDF window with a print button. File → Save page as PDF. |
-| **Saved files** | Receipts go straight to `Documents\NOVADENT\Receipts`, and CSV exports and other files go to `Documents\NOVADENT`, without a "Save as" box. After saving, the app offers *Open / Show in folder*. You can change the folder in the File menu. |
+| **Saved files** | Receipts go straight to `Documents\NOVADENT\Receipts`, and CSV exports and other files go to `Documents\NOVADENT`, without a "Save as" box. After saving, the app offers *Open / Show in folder*. You can change the folder under Settings. |
 | **Offline screen** | If the internet drops, a clear "No connection" screen appears and the app reconnects by itself when the server is reachable again. |
 | **Safe links** | Only novadentclinic-lb.com opens inside the app. WhatsApp, Maps, email and other links open in the normal browser. |
-| **Splash screen and About** | Logo while the dashboard loads. Help → About shows the version. |
-| **Dark mode** | View → Dark mode (Ctrl+Shift+D). Photos, logos and X-rays keep their real colours. |
+| **Splash screen and About** | Logo while the dashboard loads. Settings → About shows the version. |
+| **Dark mode** | Settings → Dark mode (Ctrl+Shift+D). Photos, logos and X-rays keep their real colours. |
 | **Right-click menu** | Spelling suggestions, cut/copy/paste, copy link, copy or save an image. |
 | **Several clinic PCs** | Install the app on each PC; each person logs in with their own account (admin or assistant). |
 
@@ -97,7 +98,8 @@ npm run dist                                # build the installer locally (on Wi
 | File | Purpose |
 |---|---|
 | `src/main.js` | App start, main window, tray, security rules, offline handling |
-| `src/menu.js` | Menu bar and keyboard shortcuts |
+| `src/menu.js` | Settings menu and keyboard shortcuts |
+| `src/pages/toolbar.html`, `src/toolbar-preload.js` | The top bar with Reload and Settings |
 | `src/updater.js` | Automatic updates (electron-updater, GitHub Releases) |
 | `src/downloads.js` | Saved-files folder, receipt printing window |
 | `src/darkmode.js` | Dark mode |
@@ -108,4 +110,4 @@ npm run dist                                # build the installer locally (on Wi
 | `build/` | App and installer icons |
 | `.github/workflows/build.yml` | Builds the installer; publishes releases on `v*` tags |
 
-Logs are in `%APPDATA%\NOVADENT Admin\logs` (Help → Troubleshooting → Open log folder).
+Logs are in `%APPDATA%\NOVADENT Admin\logs` (Settings → Troubleshooting → Open log folder).
