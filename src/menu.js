@@ -98,6 +98,7 @@ function buildSettings(a) {
                         { label: "Actual size", ...key("CmdOrCtrl+0"), click: (m, win) => actions.zoom(win, 0) }
                     ]
                 },
+                { label: "Widgets", submenu: actions.widgetMenu() },
                 { type: "separator" },
                 { label: "Print…", ...key("CmdOrCtrl+P"), click: (m, win) => actions.print(wc(win)) },
                 { label: "Save page as PDF…", ...key("CmdOrCtrl+S"), click: (m, win) => actions.savePdf(wc(win)) },

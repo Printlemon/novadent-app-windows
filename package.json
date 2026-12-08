@@ -1,7 +1,7 @@
 {
   "name": "novadent-admin",
   "productName": "NOVADENT Admin",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "NOVADENT Clinic admin dashboard for Windows",
   "main": "src/main.js",
   "author": "NOVADENT Clinic",

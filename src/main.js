@@ -20,6 +20,7 @@ const updater = require("./updater");
 const darkmode = require("./darkmode");
 const contextMenu = require("./contextMenu");
 const appMenu = require("./menu");
+const widgets = require("./widgets");
 
 log.initialize();
 log.transports.file.level = "info";
@@ -92,6 +93,19 @@ function showMain() {
     if (!mainWindow.isVisible()) mainWindow.show();
     mainWindow.focus();
     dash().focus();
+}
+
+// A widget was clicked: bring the app forward and, for "today", show
+// today in the calendar.
+function openFromWidget(what) {
+    showMain();
+    if (what !== "today") return;
+    const wc = dash();
+    if (!/admin-calendar\.php/.test(wc.getURL())) {
+        wc.loadURL(config.START_URL);
+        return;
+    }
+    wc.executeJavaScript(`(function () { var b = document.getElementById("todayTopBtn"); if (b) b.click(); })()`, true).catch(() => {});
 }
 
 function quitApp() {
@@ -278,6 +292,9 @@ function createMainWindow() {
     wc.on("did-start-loading", () => { dashLoading = true; sendToolbarState(); });
     wc.on("did-stop-loading", () => { dashLoading = false; sendToolbarState(); });
 
+    // Log in / log out or any page change in the dashboard: widgets follow.
+    wc.on("did-navigate", () => widgets.dashboardChanged({ login: true }));
+
     wc.on("did-fail-load", (e, code, description, url, isMainFrame) => {
         // -3 = navigation aborted (a normal redirect or a new click).
         if (!isMainFrame || code === -3 || isLocalPage(url)) return;
@@ -392,6 +409,7 @@ function setDarkMode(on) {
     allContents.getAllWebContents().forEach((wc) => {
         if (!ownUi.has(wc) && isAllowedUrl(wc.getURL())) darkmode.apply(wc, !!on);
     });
+    widgets.broadcast();
     refreshMenus();
 }
 
@@ -450,6 +468,7 @@ const actions = {
     checkUpdates: () => updater.checkManually(),
     updateReady: () => updater.getDownloadedVersion(),
     clearCache,
+    widgetMenu: () => widgets.menuItems(),
     openLogs: () => shell.openPath(path.dirname(log.transports.file.getFile().path)),
     about
 };
@@ -537,11 +556,12 @@ app.on("web-contents-created", (event, contents) => {
 
     contents.on("destroyed", () => darkmode.forget(contents));
 
-    contextMenu.attach(contents, isAllowedUrl, () => ownUi.has(contents));
+    contextMenu.attach(contents, isAllowedUrl, () => ownUi.has(contents) || widgets.isWidget(contents));
 
     // Keyboard shortcuts. Keys pressed while the top bar has focus act on
     // the dashboard.
     contents.on("before-input-event", (e, input) => {
+        if (widgets.isWidget(contents)) return; // widgets keep normal typing keys
         const target = ownUi.has(contents) && dashboardView ? dash() : contents;
         if (appMenu.handleKey(input, target)) e.preventDefault();
     });
@@ -582,6 +602,12 @@ if (!app.requestSingleInstanceLock()) {
         createMainWindow();
         createTray();
         refreshMenus();
+        widgets.init({
+            log,
+            openApp: openFromWidget,
+            isDark: () => !!settings.get("darkMode"),
+            onChange: refreshMenus
+        });
         updater.init({
             log,
             getWindow: () => mainWindow,

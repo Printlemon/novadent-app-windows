@@ -12,6 +12,7 @@ dashboard, the app adds desktop features and updates itself.
 | | |
 |---|---|
 | **Top bar** | A navy NOVADENT bar with two buttons: **Reload** and **Settings** (Start with Windows, tray, dark mode, zoom, print, PDF, saved files, updates, shortcuts, log out, quit). A green **Update ready** button appears when a new version has downloaded. There is no Windows menu bar. |
+| **Desktop widgets** | Four small boxes on the desktop that refresh every minute: **Next patient** (name, treatment, countdown), **Today's summary** (seen, left, payments taken today; assistants don't see payments), **Today's appointments** (done / now / next) and **To-dos** (tick off or add tasks, saved to the dashboard). They stay behind other windows, so you see them when you minimize the app. Drag them anywhere; turn each on or off under Settings → Widgets. Clicking one opens today in the app. |
 | **Installer** | `NOVADENT-Admin-Setup-x.y.z.exe`, with desktop and Start menu shortcuts. Installs for the current Windows user, so no administrator password is needed. |
 | **Automatic updates** | Checks 15 seconds after start and then every 4 hours. Downloads in the background, shows progress on the taskbar icon, then asks *Restart now / Later*. *Later* installs on the next quit. Also available under Settings → Check for updates. |
 | **Stays logged in** | The website's 20-day login is kept between launches. |
@@ -106,7 +107,8 @@ npm run dist                                # build the installer locally (on Wi
 | `src/contextMenu.js` | Right-click menu |
 | `src/settings.js` | Settings stored in `%APPDATA%\NOVADENT Admin\settings.json` |
 | `src/config.js` | Website address and timing settings |
-| `src/pages/` | Splash and offline screens |
+| `src/widgets.js`, `src/widgetData.js`, `src/widget-preload.js`, `src/pages/widget.html` | Desktop widgets and the data they load |
+| `src/pages/` | Splash, offline, top bar and widget pages |
 | `build/` | App and installer icons |
 | `.github/workflows/build.yml` | Builds the installer; publishes releases on `v*` tags |
 
