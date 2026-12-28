@@ -1,7 +1,7 @@
 {
   "name": "novadent-admin",
   "productName": "NOVADENT Admin",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "NOVADENT Clinic admin dashboard for Windows",
   "main": "src/main.js",
   "author": "NOVADENT Clinic",
@@ -12,6 +12,7 @@
     "start": "electron .",
     "check": "node scripts/check.js",
     "dist": "electron-builder --win --x64 --publish never",
+    "dist:win8": "electron-builder --win --ia32 --config build/win8.config.js --publish never",
     "release": "electron-builder --win --x64 --publish always"
   },
   "dependencies": {

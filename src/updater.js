@@ -7,6 +7,7 @@
 const { app, dialog } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const config = require("./config");
+const compat = require("./compat");
 
 let log = console;
 let getWindow = () => null;
@@ -79,6 +80,12 @@ function init(options) {
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.allowPrerelease = false;
+    if (compat.LEGACY) {
+        // The Windows 8 build updates only from its own files (legacy.yml),
+        // never to the Windows 10/11 build.
+        autoUpdater.channel = "legacy";
+        autoUpdater.allowDowngrade = false;
+    }
 
     autoUpdater.on("update-available", (info) => {
         log.info("Update available:", info.version);

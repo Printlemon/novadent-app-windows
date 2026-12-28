@@ -8,12 +8,13 @@
 //   mainWindow            the window; its own page is the top bar (toolbar.html)
 //   └─ dashboardView      the clinic website, below the top bar
 
-const { app, BrowserWindow, WebContentsView, Tray, Menu, dialog, shell, session, screen, net, ipcMain, webContents: allContents } = require("electron");
+const { app, BrowserWindow, Tray, Menu, dialog, shell, session, screen, ipcMain, webContents: allContents } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const log = require("electron-log/main");
 
 const config = require("./config");
+const compat = require("./compat");
 const settings = require("./settings");
 const downloads = require("./downloads");
 const updater = require("./updater");
@@ -24,7 +25,7 @@ const widgets = require("./widgets");
 
 log.initialize();
 log.transports.file.level = "info";
-log.info(`NOVADENT Admin ${app.getVersion()} starting`);
+log.info(`NOVADENT Admin ${app.getVersion()} starting (Electron ${process.versions.electron}, ${process.arch})`);
 
 const ICON = path.join(__dirname, "assets", process.platform === "win32" ? "icon.ico" : "icon.png");
 const PAGES = path.join(__dirname, "pages");
@@ -190,8 +191,8 @@ function showOffline(failedUrl, reason) {
     clearInterval(reconnectTimer);
     reconnectTimer = setInterval(async () => {
         try {
-            const res = await net.fetch(config.BASE_URL + "/", { method: "HEAD", cache: "no-store" });
-            if (res.status < 500) {
+            const status = await compat.ping(config.BASE_URL + "/");
+            if (status < 500) {
                 clearInterval(reconnectTimer);
                 reconnectTimer = null;
                 log.info("Server reachable again, reloading");
@@ -254,16 +255,14 @@ function createMainWindow() {
     mainWindow.loadFile(path.join(PAGES, "toolbar.html"));
     mainWindow.webContents.on("did-finish-load", sendToolbarState);
 
-    dashboardView = new WebContentsView({
-        webPreferences: {
-            contextIsolation: true,
-            nodeIntegration: false,
-            sandbox: true,
-            spellcheck: true
-        }
+    dashboardView = compat.createView({
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        spellcheck: true
     });
     dashboardView.setBackgroundColor(dark ? "#1b1b1f" : "#ffffff");
-    mainWindow.contentView.addChildView(dashboardView);
+    dashboardView.attach(mainWindow);
     layoutDashboard();
     mainWindow.on("resize", layoutDashboard);
     mainWindow.on("maximize", layoutDashboard);

@@ -2,6 +2,7 @@
 // Electron has no right-click menu by default.
 
 const { Menu, clipboard, shell } = require("electron");
+const compat = require("./compat");
 
 function attach(webContents, isAllowedUrl, skip) {
     webContents.on("context-menu", (event, params) => {
@@ -56,7 +57,7 @@ function attach(webContents, isAllowedUrl, skip) {
             if (!params.isEditable) {
                 if (items.length) items.push({ type: "separator" });
                 items.push(
-                    { label: "Back", enabled: webContents.navigationHistory.canGoBack(), click: () => webContents.navigationHistory.goBack() },
+                    { label: "Back", enabled: compat.canGoBack(webContents), click: () => compat.goBack(webContents) },
                     { label: "Reload", click: () => webContents.reload() }
                 );
             }

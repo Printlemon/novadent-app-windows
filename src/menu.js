@@ -1,6 +1,7 @@
 // Settings menu (opened from the top bar) and keyboard shortcuts.
 
 const { app, Menu, dialog, shell } = require("electron");
+const compat = require("./compat");
 
 // Runs a small script in the dashboard page. Returns false when the
 // element does not exist (for example on the login page).
@@ -131,15 +132,14 @@ function handleKey(input, contents) {
     const ctrl = input.control || input.meta;
     const k = input.key.length === 1 ? input.key.toLowerCase() : input.key;
     const main = () => actions.mainContents();
-    const nav = contents.navigationHistory;
 
     const run = (fn) => { fn(); return true; };
 
     if (k === "F5") return run(() => (ctrl ? contents.reloadIgnoringCache() : contents.reload()));
     if (k === "F11") return run(() => win && win.setFullScreen(!win.isFullScreen()));
     if (k === "F1") return run(() => showShortcuts(win));
-    if (input.alt && !ctrl && k === "ArrowLeft") return run(() => nav.canGoBack() && nav.goBack());
-    if (input.alt && !ctrl && k === "ArrowRight") return run(() => nav.canGoForward() && nav.goForward());
+    if (input.alt && !ctrl && k === "ArrowLeft") return run(() => compat.canGoBack(contents) && compat.goBack(contents));
+    if (input.alt && !ctrl && k === "ArrowRight") return run(() => compat.canGoForward(contents) && compat.goForward(contents));
     if (!ctrl || input.alt) return false;
 
     if (input.shift) {

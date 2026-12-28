@@ -6,8 +6,8 @@
 //   admin-calendar.php         the security token for changes, and which
 //                              pages this account may see (assistants: no payments)
 
-const { session } = require("electron");
 const config = require("./config");
+const compat = require("./compat");
 
 let log = console;
 let csrfToken = null;
@@ -18,12 +18,7 @@ class LoggedOut extends Error {}
 async function request(path, options = {}) {
     let res;
     try {
-        res = await session.defaultSession.fetch(config.BASE_URL + "/" + path, {
-            cache: "no-store",
-            credentials: "include",
-            redirect: "manual",
-            ...options
-        });
+        res = await compat.sessionFetch(config.BASE_URL + "/" + path, options);
     } catch (e) {
         // Electron reports a stopped redirect as an error ("Redirect was
         // cancelled"): the website sent us to the login page.

@@ -51,13 +51,24 @@ There are no pop-up notifications.
 
 ## Installing on a clinic PC
 
-1. Download `NOVADENT-Admin-Setup-x.y.z.exe` from the
-   [latest release](https://github.com/printlemon/novadent-app-windows/releases/latest).
+1. Download the installer from the
+   [latest release](https://github.com/printlemon/novadent-app-windows/releases/latest):
+   - Windows 10 / 11: `NOVADENT-Admin-Setup-x.y.z.exe`
+   - Windows 7 / 8 / 8.1 (32-bit or 64-bit PCs): `NOVADENT-Admin-Win8-Setup-x.y.z.exe`
 2. Run it. The app is not code-signed (signing certificates are paid), so
    Windows SmartScreen shows "Windows protected your PC". Click
    **More info → Run anyway**. This happens only for the first install;
    updates install without it.
 3. Log in once. From then on, the app updates itself.
+
+### Windows 7 / 8 version
+
+Same app and features, built as a 32-bit program on Electron 22, the last
+Electron that runs on Windows 7 and 8 (newer ones need Windows 10). It
+updates itself from `legacy.yml`, so it only ever installs the next
+Windows 8 version. Electron 22 no longer gets security fixes, so use it
+only until the PC moves to Windows 10 / 11; then install the normal
+version (it replaces this one). Settings: `build/win8.config.js`.
 
 ## Publishing a new version
 
@@ -94,6 +105,7 @@ npm start                                   # run the app from source
 NOVADENT_URL=http://localhost:8000 npm start  # point it at a local copy of the website
 npm run check                               # syntax check
 npm run dist                                # build the installer locally (on Windows)
+npm run dist:win8                           # build the Windows 7 / 8 installer (32-bit)
 ```
 
 | File | Purpose |
@@ -108,6 +120,7 @@ npm run dist                                # build the installer locally (on Wi
 | `src/settings.js` | Settings stored in `%APPDATA%\NOVADENT Admin\settings.json` |
 | `src/config.js` | Website address and timing settings |
 | `src/widgets.js`, `src/widgetData.js`, `src/widget-preload.js`, `src/pages/widget.html` | Desktop widgets and the data they load |
+| `src/compat.js` | Small differences between Electron 45 (Windows 10/11) and Electron 22 (Windows 7/8) |
 | `src/pages/` | Splash, offline, top bar and widget pages |
 | `build/` | App and installer icons |
 | `.github/workflows/build.yml` | Builds the installer; publishes releases on `v*` tags |

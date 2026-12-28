@@ -47,20 +47,25 @@ jobs:
             exit 1
           fi
 
-      - name: Build installer
+      - name: Build installer (Windows 10 / 11, 64-bit)
         run: npx electron-builder --win --x64 --publish never
 
-      - name: Upload installer to this run
+      - name: Build installer (Windows 7 / 8 / 8.1, 32-bit)
+        run: npx electron-builder --win --ia32 --config build/win8.config.js --publish never
+
+      - name: Upload installers to this run
         uses: actions/upload-artifact@v4
         with:
           name: NOVADENT-Admin-Setup
           path: |
             dist/*.exe
             dist/latest.yml
+            dist-win8/*.exe
+            dist-win8/legacy.yml
           retention-days: 14
 
-      # Publishes when this version has no release yet, or when its release
-      # is missing the installer (for example after a failed upload).
+      # Publishes when this version has no release yet, and uploads any
+      # file the release is missing (for example after a failed upload).
       - name: Publish release
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         shell: bash
@@ -70,10 +75,15 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           tag="v$version"
           exe="dist/NOVADENT-Admin-Setup-$version.exe"
-          files=("$exe" "$exe.blockmap" "dist/latest.yml")
+          exe8="dist-win8/NOVADENT-Admin-Win8-Setup-$version.exe"
+          files=("$exe" "$exe.blockmap" "dist/latest.yml" "$exe8" "$exe8.blockmap" "dist-win8/legacy.yml")
           for f in "${files[@]}"; do
-            [ -f "$f" ] || { echo "::error::Missing build file $f"; ls dist; exit 1; }
+            [ -f "$f" ] || { echo "::error::Missing build file $f"; ls dist dist-win8; exit 1; }
           done
+          notes="**Windows 10 / 11:** download **NOVADENT-Admin-Setup-$version.exe**.
+          **Windows 7 / 8 / 8.1 (32-bit):** download **NOVADENT-Admin-Win8-Setup-$version.exe**.
+
+          Installed apps update to this version automatically."
 
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Creating release $tag"
@@ -81,14 +91,18 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "NOVADENT Admin $version" \
-              --notes "Download **NOVADENT-Admin-Setup-$version.exe** below and run it. Installed apps update to this version automatically." \
+              --notes "$notes" \
               --latest
           else
-            exes="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets -q '[.assets[].name | select(endswith(".exe"))] | length')"
-            if [ "$exes" = "0" ]; then
-              echo "Release $tag has no installer: uploading it"
-              gh release upload "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
-              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest --title "NOVADENT Admin $version"
+            have="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')"
+            missing=()
+            for f in "${files[@]}"; do
+              grep -qxF "$(basename "$f")" <<<"$have" || missing+=("$f")
+            done
+            if [ ${#missing[@]} -gt 0 ]; then
+              echo "Uploading missing files: ${missing[*]}"
+              gh release upload "$tag" "${missing[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest --title "NOVADENT Admin $version" --notes "$notes"
             else
               echo "$tag is already released: nothing to publish."
             fi
